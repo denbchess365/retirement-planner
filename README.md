@@ -152,3 +152,15 @@ Work happens on a branch. To publish it, open a pull request into `main` on GitH
 Precise federal/Michigan tax brackets, a Roth conversion planner, CSV import of Schwab statements,
 a "when can we retire?" solver, long-term-care costs, death-of-a-spouse (survivor) modelling,
 IRMAA, and encryption at rest.
+
+## License
+
+Copyright (C) 2026 the retirement-planner author.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+**GNU General Public License v3.0 or later** (see [`LICENSE`](LICENSE)). It comes with no warranty.
+
+Bundled libraries keep their own permissive licenses, all compatible with the GPL: Preact and
+@preact/signals (MIT), uPlot (MIT), idb (ISC) and Workbox (MIT). The historical market data comes
+from Aswath Damodaran (NYU Stern) and the Kenneth R. French Data Library; it is not covered by this
+license. See [`data/market/raw/SOURCES.md`](data/market/raw/SOURCES.md) for citations and terms.
