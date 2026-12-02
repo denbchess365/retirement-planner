@@ -51,6 +51,7 @@ export default defineConfig({
   plugins: [
     securityMeta(),
     VitePWA({
+      includeManifestIcons: false, // icons are already matched by globPatterns; avoid duplicate precache entries
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
@@ -71,7 +72,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,json}'], // manifest.webmanifest is added by the plugin itself,
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         // No runtime routes: the app never fetches anything that is not precached.
