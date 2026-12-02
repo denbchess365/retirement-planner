@@ -78,7 +78,7 @@ export interface Holding {
 
 export interface VestingSchedule {
   serviceStart: ISODate;
-  steps: { years: number; vestedPct: number }[]; // ascending; default 8-yr graded 12.5%/yr
+  steps: { years: number; vestedPct: number }[]; // ascending; default 7-yr graded: 3→20, 4→40, 5→60, 6→80, 7→100
 }
 export interface EsopSettings {
   vesting: VestingSchedule;
@@ -87,6 +87,8 @@ export interface EsopSettings {
   diversify: 'none' | 'statutory55' | 'fullAtRetirement';
   distribution: 'rollToIraAtRetirement' | 'installments5y';
   vestedBalanceOverride?: Money;                  // if the statement shows vested $
+  shares?: number;                                // optional: share count from statement
+  sharePrice?: Money;                             // optional: latest share price; if both set, UI offers balance = shares × price
 }
 
 export interface Account {

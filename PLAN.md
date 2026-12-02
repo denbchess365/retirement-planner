@@ -345,7 +345,7 @@ Headline: **bisection** on `spendingGoalToday` (fixed-real strategy) so MC succe
 4. Match tiers: salary $100k, deferral 6%, [100% of 0–4, 50% of 4–6] → $5,000; deferral 3% → $3,000; deferral 10% → $5,000.
 5. 402(g) cap: salary $500k, 10% → capped at limit; age 55 + catch-up; age 61 super catch-up replaces catch-up; age 64 back to regular.
 6. 401(a)(17): match computed on capped comp.
-7. Vesting: 8-yr graded 12.5%/yr: 3.0 yrs → 37.5%; cliff schedule [3→100] at 2.99 → 0%, 3.0 → 100%; unvested forfeited on separation.
+7. Vesting: 7-yr graded [3→20,4→40,5→60,6→80,7→100]: 2.99 yrs → 0%, 3.0 → 20%, 5.5 → 60%, 7 → 100%; 8-yr graded 12.5%/yr: 3.0 yrs → 37.5%; cliff schedule [3→100] at 2.99 → 0%, 3.0 → 100%; unvested forfeited on separation.
 8. RMD: born 1959 → first RMD year age 73; born 1960 → 75; $265,000 at age 73 → $10,000.
 9. Inflation: $5,000/mo today at 3% for 10 yrs → $6,719.58 nominal; real display returns 5,000.
 10. SS: FRA 67, PIA $2,000: claim 62 → $1,400; 64 → $1,600; 70 → $2,480. Spousal at FRA with own PIA $600 vs spouse PIA $2,000 → $400.
@@ -452,7 +452,7 @@ Parallelism: after commit 2, **A, B, C, D run in parallel**; E starts when B exp
 |---|---|---|
 | Q1 | Repo placement | **Separate public repo** `retirement-planner` (§2). |
 | Q2 | Small-cap & international data (not in Damodaran; MSCI EAFE is licensed) | **Kenneth French Data Library** for small cap (size portfolios, bottom quintile VW, 1928→) and international developed (earliest available year; Agent A verifies). Earlier intl years proxied by US large cap, flagged; `bootstrapEra: 'fullDataOnly'` option. |
-| Q3 | ESOP vesting ("fully vests at 8 years" vs ERISA 3-yr cliff / 6-yr graded maximums) | Default template **8-yr graded (12.5%/yr)**, fully editable; user to check the plan's SPD. |
+| Q3 | ESOP vesting | **Updated by user: fully vested after 7 years; first year of participation is 2026; share price entered later.** Default template: classic 7-yr graded (3 yrs → 20%, +20%/yr, 7 yrs → 100%), fully editable — user to confirm the shape (graded vs cliff) in the plan's SPD. Optional `shares`/`sharePrice` fields on EsopSettings. |
 | Q4 | Death of one spouse | **Not modeled in v1**; both alive to horizon (95 for the younger spouse). Later item. |
 | Q5 | State plan "refund of contributions" destination | **User picks**: roll to Traditional IRA (untaxed) or Taxable (taxed at effective rate). |
 | Q6 | Taxes | **Effective rates in v1**; brackets later. |
