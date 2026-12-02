@@ -276,7 +276,7 @@ const version = `damodaran-${dam.updated.slice(0, 7)}_french-crsp${size.created}
 const notes = [
   `Annual nominal total returns as decimals, calendar years ${FIRST_YEAR}-${lastYear}. Built by scripts/build-market-data.mjs from data/market/raw (see SOURCES.md).`,
   `sp500/tbill/tbond10/baa/cpi: Damodaran histretSP.xls ("Returns by year" sheet, file dated ${dam.updated}). tbill = average 3-month T-bill rate over the year; tbond10 and baa = returns of a constant-10-year-maturity par bond repriced from FRED/Moody's yields.`,
-  `cpi: ${dam.cpiConvention.includes('Annual') ? 'FRED CPIAUCNS, annual-average index, percent change from year ago (NOT Dec/Dec)' : dam.cpiConvention}.`,
+  `cpi: Damodaran "Inflation Rate" = December-to-December CPI-U change (e.g. 2008 = 0.09%, 2021 = 7.04%, 2022 = 6.45%), NOT the annual-average change; this matches calendar-year (Jan-Dec) returns. Damodaran labels its FRED source sheet "${dam.cpiConvention}".`,
   `smallCap: French "Portfolios Formed on Size", value-weighted bottom quintile (Lo 20), Jan-Dec (CRSP ${size.created}). Real data ${firstReal.smallCap}-${lastReal.smallCap}; proxied years: ${proxyList(proxied.smallCap)}.`,
   `intl: French International Indices Ind_all.Dat, value-weighted USD returns with dividends of EAFE-country-weighted developed ex-US markets ("All 4 Data Items Not Reqd", Mkt). Real data ${firstReal.intl}-${lastReal.intl}; years before are proxied by sp500: ${proxyList(proxied.intl)}.`,
   `intl cross-check vs French Developed ex US 3 Factors (Mkt-RF+RF), ${overlap[0]}-${overlap[overlap.length - 1]}: mean absolute difference ${pct(mad)}.`,

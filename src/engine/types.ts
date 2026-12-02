@@ -76,8 +76,12 @@ export interface IncomeBreakdown {
 
 export interface AccountSummary {
   accountId: string;
-  balanceAtRetirement: number;         // median / deterministic
-  vestedAtRetirement?: number;         // ESOP only
+  /** Median (or deterministic) nominal balance at the household retirement point (end of retirementYearIdx,
+   *  or plan start if already retired). For an ESOP this is AFTER forfeiting unvested money at separation. */
+  balanceAtRetirement: number;
+  vestedAtRetirement?: number;         // ESOP only: vested balance at the owner's separation
+  /** ESOP only: unvested balance forfeited at the owner's separation (pre-forfeiture = vested + forfeited). */
+  forfeitedAtRetirement?: number;
   unvestedNow?: number;                // ESOP only
 }
 

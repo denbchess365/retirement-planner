@@ -54,6 +54,8 @@
  *    has no sharesLimitWith flag yet). State DC and ESOP: 415(c) only. IRA: one IRA limit per person.
  *    HSA: family limit + 55 catch-up per account. 415(c) is applied per account.
  *  - Limits are applied to annual-rate amounts, then the result is pro-rated by working time.
+ *  - The 401(a)(17) compensation cap limits BOTH the % deferral base and the match base (plan
+ *    compensation is capped for all purposes): $400k × 6% ⇒ deferral 6% × $360k = $21,600 (2026).
  *  - Match is computed on the actual (post-limit) deferral % of comp capped at 401(a)(17).
  *  - Roth deferrals (employeeIsRoth) and mandatory-Roth catch-ups (2026+, prior-year salary above the
  *    threshold) go to an internal Roth sub-account of the same plan (same holdings); summaries merge it.
@@ -62,6 +64,8 @@
  *    growth (joint: CPI).
  *
  * ESOP
+ *  - AccountSummary.balanceAtRetirement for an ESOP is AFTER forfeiture of unvested money;
+ *    forfeitedAtRetirement reports the forfeited part (pre-forfeiture = the sum of the two).
  *  - Held as two internal sub-accounts: company stock (return = companyGrowthPct, or for 'smallCapShifted'
  *    small-cap year return − small-cap mean + companyGrowthPct; deterministic method ⇒ companyGrowthPct)
  *    and a diversified part (the account's non-company holdings, else the balanced mix).
@@ -80,6 +84,19 @@
  *  - The account earns nothing and can't be withdrawn; at the end of the year the owner reaches
  *    refundAtAge (default: retirement age), refundAmount (or the balance if 0) moves to an internal
  *    rollover IRA (untaxed) or, net of t_ord, to the taxable account.
+ *
+ * Internal accounts
+ *  - The synthetic taxable account (created when there is no taxable account) and rollover IRAs hold the
+ *    balanced mix with a 0.05% expense ratio, so reinvested money earns preset − 0.05%.
+ *  - Holdings are normalised to sum to 100% (warning if they don't). Accounts without holdings use the
+ *    balanced mix.
+ *
+ * Input sanitising (sanitize.ts, run inside compile())
+ *  - NaN / negative money (balances, contributions, income, healthcare, spending goal) ⇒ 0; invalid
+ *    ages and assumptions ⇒ defaults (e.g. horizon 95); tax rates clamped to [0, 95%] combined. Each
+ *    replacement adds a warning. Negative total wealth at any step also fails the path (defensive).
+ *  - balanceAtRetirement: if the household is already retired at plan start, it is the plan-start
+ *    balance (not the year-end value).
  *
  * Success / depletion
  *  - Success = no shortfall > $1 in any year and, for pctPortfolio/guardrails, annual real spending never
@@ -108,6 +125,9 @@ export interface PathOut {
   firstEarlyYear: number;
   parentAtRet: Float64Array; // per user account, nominal, end of retirementYearIdx
   vestedAtSep: Float64Array; // per user account (ESOP), nominal vested balance at separation
+  forfeitedAtSep: Float64Array; // per user account (ESOP), nominal unvested balance forfeited at separation
+  retTotal: number;          // nominal total at the retirement point (plan start if already retired)
+  retCpi: number;            // CPI at that point
 }
 
 export interface Recorder {
@@ -123,6 +143,7 @@ export function makePathOut(c: Compiled): PathOut {
   return {
     total: new Float64Array(c.nSteps), cpiEnd: new Float64Array(c.nSteps), success: true, depletionStep: -1, flags: 0, firstEarlyYear: 0,
     parentAtRet: new Float64Array(c.parents.length), vestedAtSep: new Float64Array(c.parents.length),
+    forfeitedAtSep: new Float64Array(c.parents.length), retTotal: 0, retCpi: 1,
   };
 }
 
@@ -158,12 +179,25 @@ export function createSimulator(c: Compiled): Simulator {
   const tOrd = c.tOrd;
   const tt = c.taxableTarget;
   const lastLimitYear = c.lastLimitYear;
+  const retStartFactor = new Float64Array(nA).fill(1);
+  for (const es of c.esops) {
+    if (es.separationStep !== 0) continue;
+    const v = Math.max(vestedPct(es.steps, es.serviceAtSeparation) / 100, es.overrideFrac);
+    retStartFactor[es.comp] = v; retStartFactor[es.div] = v;
+  }
 
   return (path, opts, out, rec) => {
     for (let i = 0; i < nA; i++) B[i] = accs[i].balance0;
     esopStage.fill(0); esopRemaining.fill(0); esopSeparated.fill(0);
     out.success = true; out.depletionStep = -1; out.flags = 0; out.firstEarlyYear = 0;
-    out.parentAtRet.fill(0); out.vestedAtSep.fill(0);
+    out.parentAtRet.fill(0); out.vestedAtSep.fill(0); out.forfeitedAtSep.fill(0);
+    out.retTotal = 0; out.retCpi = 1;
+    if (c.retiredAtStart) {
+      // Already retired at plan start: the retirement balance is the starting balance, net of ESOP money
+      // that will be forfeited at separation (consistent with the year-end definition).
+      for (let i = 0; i < nA; i++) if (accs[i].parent >= 0) out.parentAtRet[accs[i].parent] += B[i] * retStartFactor[i];
+      for (let i = 0; i < nA; i++) out.retTotal += B[i] * retStartFactor[i];
+    }
     let cpi = 1, prevCpi = 1, cpiAtLast = c.y0 > lastLimitYear ? 1 : NaN;
     const goal12 = opts.goalMonthlyToday * 12;
     let lastAnnual = 0, wr0 = 0, prevReturn = 0;
@@ -365,6 +399,7 @@ export function createSimulator(c: Compiled): Simulator {
         if (t === es.separationStep) {
           esopSeparated[e] = 1;
           const v = Math.max(vestedPct(es.steps, es.serviceAtSeparation) / 100, es.overrideFrac);
+          out.forfeitedAtSep[es.parent] = (B[es.comp] + B[es.div]) * (1 - v);
           B[es.comp] *= v; B[es.div] *= v;
           out.vestedAtSep[es.parent] = B[es.comp] + B[es.div];
           if (es.diversify === 'fullAtRetirement') { B[es.div] += B[es.comp]; B[es.comp] = 0; }
@@ -397,7 +432,11 @@ export function createSimulator(c: Compiled): Simulator {
       out.total[t] = total;
       out.cpiEnd[t] = cpi;
       if (out.depletionStep < 0 && rl > 1e-9 && total <= 1) out.depletionStep = t;
-      if (t === c.retirementYearIdx) for (let i = 0; i < nA; i++) if (accs[i].parent >= 0) out.parentAtRet[accs[i].parent] += B[i];
+      if (total < -1) out.success = false; // defensive: negative total wealth can never be a success
+      if (t === c.retirementYearIdx && !c.retiredAtStart) {
+        for (let i = 0; i < nA; i++) if (accs[i].parent >= 0) out.parentAtRet[accs[i].parent] += B[i];
+        out.retTotal = total; out.retCpi = cpi;
+      }
       if (rec) {
         rec.cpiStart[t] = cpiStart;
         rec.portfolioWithdrawals[t] = grossW; rec.pensions[t] = pen; rec.ssMe[t] = ssMe; rec.ssWife[t] = ssWife;

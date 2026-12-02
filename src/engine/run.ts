@@ -37,7 +37,7 @@ interface Collected {
   depletionStep: Int16Array;
   flags: Int32Array; firstEarly: Int16Array;
   retNom: Float64Array; retReal: Float64Array;
-  parentAtRet: Float64Array; vestedAtSep: Float64Array;
+  parentAtRet: Float64Array; vestedAtSep: Float64Array; forfeitedAtSep: Float64Array;
 }
 
 function allocCollected(c: Compiled, sims: number): Collected {
@@ -45,7 +45,7 @@ function allocCollected(c: Compiled, sims: number): Collected {
   return {
     sims, nominal: new Float64Array(sims * n), real: new Float64Array(sims * n), success: new Uint8Array(sims),
     depletion: new Float64Array(sims), depletionStep: new Int16Array(sims), flags: new Int32Array(sims), firstEarly: new Int16Array(sims),
-    retNom: new Float64Array(sims), retReal: new Float64Array(sims), parentAtRet: new Float64Array(sims * np), vestedAtSep: new Float64Array(sims * np),
+    retNom: new Float64Array(sims), retReal: new Float64Array(sims), parentAtRet: new Float64Array(sims * np), vestedAtSep: new Float64Array(sims * np), forfeitedAtSep: new Float64Array(sims * np),
   };
 }
 
@@ -61,10 +61,11 @@ function store(ctx: Ctx, col: Collected, k: number): void {
   col.depletion[k] = out.depletionStep >= 0 ? c.ageEnd[0][out.depletionStep] : Infinity;
   col.flags[k] = out.flags;
   col.firstEarly[k] = out.firstEarlyYear;
-  const ri = c.retirementYearIdx;
-  col.retNom[k] = out.total[ri];
-  col.retReal[k] = out.total[ri] / out.cpiEnd[ri];
-  for (let j = 0; j < np; j++) { col.parentAtRet[k * np + j] = out.parentAtRet[j]; col.vestedAtSep[k * np + j] = out.vestedAtSep[j]; }
+  col.retNom[k] = out.retTotal;
+  col.retReal[k] = out.retTotal / out.retCpi;
+  for (let j = 0; j < np; j++) {
+    col.parentAtRet[k * np + j] = out.parentAtRet[j]; col.vestedAtSep[k * np + j] = out.vestedAtSep[j]; col.forfeitedAtSep[k * np + j] = out.forfeitedAtSep[j];
+  }
 }
 
 function breakdown(rec: Recorder, real: boolean): IncomeBreakdown {
@@ -87,8 +88,10 @@ function summarizeAccounts(c: Compiled, col: Collected): AccountSummary[] {
     if (es) {
       for (let k = 0; k < col.sims; k++) tmp[k] = col.vestedAtSep[k * np + j];
       s.vestedAtRetirement = median(tmp);
+      for (let k = 0; k < col.sims; k++) tmp[k] = col.forfeitedAtSep[k * np + j];
+      s.forfeitedAtRetirement = median(tmp);
       const v0 = Math.max(vestedPct(es.steps, c.stepStart[0] - es.serviceStartDec) / 100, es.overrideFrac);
-      s.unvestedNow = a.balance * (1 - v0);
+      s.unvestedNow = Math.max(0, a.balance) * (1 - v0);
     }
     return s;
   });
@@ -151,7 +154,7 @@ export interface DetailedRun { result: RunResult; balances: Record<string, Float
 export function runDeterministicDetailed(input: PlanInput): DetailedRun {
   const ctx = context(input);
   const { c } = ctx;
-  fillDeterministic(ctx.path, c.nSteps, presetTable(input), input.assumptions.inflationPct);
+  fillDeterministic(ctx.path, c.nSteps, presetTable(c.input), c.input.assumptions.inflationPct);
   const rec = makeRecorder(c);
   ctx.sim(ctx.path, ctx.opts, ctx.out, rec);
   const col = allocCollected(c, 1);
@@ -182,7 +185,6 @@ export function runHistorical(input: PlanInput, market: MarketData): RunResult {
   const col = allocCollected(c, nY);
   const seq = new Uint16Array(n);
   const windows: HistoricalWindow[] = [];
-  const ri = c.retirementYearIdx;
   for (let s = 0; s < nY; s++) {
     for (let t = 0; t < n; t++) seq[t] = historicalYearIndex(s, t, nY);
     fillFromYears(ctx.path, mt, seq, 0, n);
@@ -192,7 +194,7 @@ export function runHistorical(input: PlanInput, market: MarketData): RunResult {
       startYear: market.firstYear + s,
       success: ctx.out.success,
       endBalance: ctx.out.total[n - 1] / ctx.out.cpiEnd[n - 1],
-      balanceAtRetirement: ctx.out.total[ri] / ctx.out.cpiEnd[ri],
+      balanceAtRetirement: ctx.out.retTotal / ctx.out.retCpi,
       depletionAgeMe: ctx.out.depletionStep >= 0 ? c.ageEnd[0][ctx.out.depletionStep] : null,
       wrapped: s + n - 1 > nY - 1,
     });
@@ -284,7 +286,7 @@ export function sustainableIncome(input: PlanInput, market: MarketData | null, o
   ctx.opts.successOnly = true;
   let successAt: (goal: number) => number;
   if (deterministic) {
-    fillDeterministic(ctx.path, c.nSteps, presetTable(input), input.assumptions.inflationPct);
+    fillDeterministic(ctx.path, c.nSteps, presetTable(c.input), c.input.assumptions.inflationPct);
     successAt = (goal) => { ctx.opts.goalMonthlyToday = goal; ctx.sim(ctx.path, ctx.opts, ctx.out, null); return ctx.out.success ? 100 : 0; };
   } else {
     const mt = buildMarketTable(market);

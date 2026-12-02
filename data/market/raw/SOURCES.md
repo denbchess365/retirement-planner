@@ -28,8 +28,10 @@ All sources retrieved **2026-12-02**. Retrieval dates and license notes are also
   | tbond10 | `US T. Bond (10-year)` (constant-maturity 10-yr bond, repriced from FRED yields) |
   | baa | `Baa Corporate Bond` (same method on Moody's Baa yields) |
   | cpi | `Inflation Rate` |
-- **CPI convention:** FRED CPIAUCNS *annual average* index, percent change from year
-  ago — not December/December. 2022 = 6.45% (Dec/Dec would be 6.5%); 2021 = 7.04%.
+- **CPI convention:** the `Inflation Rate` column is the **December-to-December** change in
+  CPI-U (not the annual-average change): 2008 = 0.09%, 2021 = 7.04%, 2022 = 6.45%, 1931 = −9.32%
+  (annual-average changes would be ≈ 3.8%, 4.7%, 8.0%, −9.0%). Dec/Dec is the right convention for
+  calendar-year (Jan–Dec) returns.
 - Damodaran's own "US Small cap (bottom decile)" column is **not** used (we use French Lo 20).
 
 ### Conversion (.xls → CSV)

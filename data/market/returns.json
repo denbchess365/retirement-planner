@@ -49,7 +49,7 @@
  "notes": [
   "Annual nominal total returns as decimals, calendar years 1928-2025. Built by scripts/build-market-data.mjs from data/market/raw (see SOURCES.md).",
   "sp500/tbill/tbond10/baa/cpi: Damodaran histretSP.xls (\"Returns by year\" sheet, file dated 2026-01-01). tbill = average 3-month T-bill rate over the year; tbond10 and baa = returns of a constant-10-year-maturity par bond repriced from FRED/Moody's yields.",
-  "cpi: FRED CPIAUCNS, annual-average index, percent change from year ago (NOT Dec/Dec).",
+  "cpi: Damodaran \"Inflation Rate\" = December-to-December CPI-U change (e.g. 2008 = 0.09%, 2021 = 7.04%, 2022 = 6.45%), NOT the annual-average change; this matches calendar-year (Jan-Dec) returns. Damodaran labels its FRED source sheet \"Consumer Price Index for All Urban Consumers: All Items in U.S. City Average, Percent Change from Year Ago of (Index 1982-1984=100), Annual, Not Seasonally Adjusted\".",
   "smallCap: French \"Portfolios Formed on Size\", value-weighted bottom quintile (Lo 20), Jan-Dec (CRSP 202609). Real data 1928-2025; proxied years: none.",
   "intl: French International Indices Ind_all.Dat, value-weighted USD returns with dividends of EAFE-country-weighted developed ex-US markets (\"All 4 Data Items Not Reqd\", Mkt). Real data 1975-2025; years before are proxied by sp500: 1928-1974 (47 yrs).",
   "intl cross-check vs French Developed ex US 3 Factors (Mkt-RF+RF), 1991-2025: mean absolute difference 1.17%.",

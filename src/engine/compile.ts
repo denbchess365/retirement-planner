@@ -12,6 +12,7 @@ import { claimFactor, fullRetirementAge, spousalMonthly } from './socialSecurity
 import { pensionAnnualAtStart } from './pension';
 import { healthcareIndex, medicareAnnualToday, preMedicareAnnualToday } from './healthcare';
 import { lastTableYear, type LimitGroup } from './contributions';
+import { MAX_TAX_RATE_PCT, sanitizePlanInput } from './sanitize';
 
 export const T_PRETAX = 0, T_ROTH = 1, T_TAXABLE = 2, T_HSA = 3;
 const TREATMENT_CODE: Record<TaxTreatment, number> = { pretax: T_PRETAX, roth: T_ROTH, taxable: T_TAXABLE, hsa: T_HSA };
@@ -74,6 +75,8 @@ export interface Compiled {
   retireDate: [number, number];
   householdRetireDate: number;
   retirementYearIdx: number;
+  /** Household already retired at plan start ⇒ balanceAtRetirement = plan-start balance. */
+  retiredAtStart: boolean;
   retiredLen: Float64Array;      // household-retired years in each step (spending applies)
   firstRetiredStep: number;
   // money (annual amounts already multiplied by the active part of the step)
@@ -167,11 +170,13 @@ const EMPLOYER_PLAN: Record<Account['type'], boolean> = {
   trad_ira: false, roth_ira: false, taxable: false, hsa: false, cash: false, other: false,
 };
 
-export function compile(input: PlanInput): Compiled {
+export function compile(rawInput: PlanInput): Compiled {
+  const sanitized = sanitizePlanInput(rawInput);
+  const input = sanitized.input;
   const A = input.assumptions;
   const P = input.household.people;
   const people = [P.me, P.wife] as const;
-  const warnings: string[] = [];
+  const warnings: string[] = [...sanitized.warnings];
 
   // ---------------- timeline
   const y0 = Number(input.startDate.slice(0, 4));
@@ -233,7 +238,7 @@ export function compile(input: PlanInput): Compiled {
   }
 
   // ---------------- taxes
-  const tOrd = (A.taxes.federalEffectivePct + A.taxes.stateEffectivePct) / 100;
+  const tOrd = Math.min(MAX_TAX_RATE_PCT / 100, Math.max(0, (A.taxes.federalEffectivePct + A.taxes.stateEffectivePct) / 100));
   const ssTaxRate = (A.taxes.ssTaxablePct / 100) * tOrd;
 
   // ---------------- income streams
@@ -431,7 +436,7 @@ export function compile(input: PlanInput): Compiled {
 
   return {
     input, nSteps, y0, len, stepStart, stepEnd, calendarYears, ageEnd, ageStart, ageInYear, retireDate,
-    householdRetireDate: hh, retirementYearIdx, retiredLen, firstRetiredStep,
+    householdRetireDate: hh, retirementYearIdx, retiredAtStart: hh <= stepStart[0] + 1e-9, retiredLen, firstRetiredStep,
     hcNominal, ssMeToday: ssToday[0], ssWifeToday: ssToday[1], otherRealToday, otherNominal, otherTaxRealToday, otherTaxNominal,
     pension, pensionTax, salary, rmdDiv, under595,
     accounts, esops, refunds, taxableTarget, parents,
