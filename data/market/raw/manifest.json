@@ -1,0 +1,41 @@
+{
+  "comment": "Read by scripts/build-market-data.mjs. On refresh: replace the raw files, update retrievedOn, run `npm run market-data`. See SOURCES.md.",
+  "sources": [
+    {
+      "key": "damodaran",
+      "name": "Aswath Damodaran (NYU Stern), Historical Returns on Stocks, Bonds and Bills (histretSP.xls)",
+      "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histret.html",
+      "retrievedOn": "2026-12-02",
+      "licenseNote": "Freely published by Prof. Damodaran for research and education; cited, not redistributed commercially. Underlying data from S&P, FRED (CPIAUCNS, DGS10, TB3MS, Moody's Baa).",
+      "series": ["sp500", "tbill", "tbond10", "baa", "cpi"],
+      "files": ["histretSP_Returns_by_year.csv", "histretSP_Inflation_Rate.csv"]
+    },
+    {
+      "key": "frenchSize",
+      "name": "Kenneth R. French Data Library, Portfolios Formed on Size (value-weighted, annual Jan-Dec), bottom quintile 'Lo 20'",
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Portfolios_Formed_on_ME_CSV.zip",
+      "retrievedOn": "2026-12-02",
+      "licenseNote": "Freely published by Prof. French (Fama/French, CRSP-based) for research and education; cited.",
+      "series": ["smallCap"],
+      "files": ["Portfolios_Formed_on_ME.csv"]
+    },
+    {
+      "key": "frenchIntl",
+      "name": "Kenneth R. French Data Library, International Research Returns: International Indices (Ind_all.Dat, EAFE-country-weighted developed ex-US, value-weighted USD returns incl. dividends, annual 'Mkt')",
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_International_Indices.zip",
+      "retrievedOn": "2026-12-02",
+      "licenseNote": "Freely published by Prof. French for research and education; cited. Raw country data from MSCI (1975-2006) and Bloomberg (2007-); MSCI EAFE index itself is intentionally NOT used because it is licensed.",
+      "series": ["intl"],
+      "files": ["Ind_all.Dat"]
+    },
+    {
+      "key": "frenchDevExUs",
+      "name": "Kenneth R. French Data Library, Developed ex US 3 Factors (annual Mkt-RF + RF), cross-check only",
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Developed_ex_US_3_Factors_CSV.zip",
+      "retrievedOn": "2026-12-02",
+      "licenseNote": "Freely published by Prof. French for research and education; cited. Used only to cross-check the intl series (1991+).",
+      "series": [],
+      "files": ["Developed_ex_US_3_Factors.csv"]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dev-dist/
+*.log
+.DS_Store
+# Personal data must never be committed. Backups exported by the app match these names.
+*.retirement-backup.json
+*.retirement-backup*.json
+retirement-backup-*.json
+local/
