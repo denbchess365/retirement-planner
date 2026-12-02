@@ -44,11 +44,14 @@ export function Sheet(props: {
   footer?: ComponentChildren;
   full?: boolean;
   label?: string;
+  /** false: no close button, Escape and backdrop do nothing (a choice is required). */
+  dismissible?: boolean;
 }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(props.onClose);
-  onCloseRef.current = props.onClose;
+  const dismissible = props.dismissible !== false;
+  onCloseRef.current = dismissible ? props.onClose : () => {};
   useLayoutEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     openSheets++;
@@ -72,14 +75,16 @@ export function Sheet(props: {
     };
   }, []);
   return createPortal(
-    <div class="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
+    <div class="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onCloseRef.current(); }}>
       <div class={`sheet${props.full ? ' full' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id} ref={ref} tabIndex={-1}>
         {!props.full && <div class="grabber" aria-hidden="true" />}
         <div class="sheet-head">
           <h2 id={id}>{props.title}</h2>
-          <button class="icon-btn" onClick={props.onClose} aria-label={`Close ${props.label ?? ''}`.trim()}>
-            <Icon name="close" />
-          </button>
+          {dismissible && (
+            <button class="icon-btn" onClick={props.onClose} aria-label={`Close ${props.label ?? ''}`.trim()}>
+              <Icon name="close" />
+            </button>
+          )}
         </div>
         <div class="sheet-body">{props.children}</div>
         {props.footer && <div class="sheet-foot">{props.footer}</div>}
@@ -143,6 +148,46 @@ export function useNativeChange<T extends HTMLElement>(fn: (el: T) => void) {
     return () => el.removeEventListener('change', h);
   }, []);
   return ref;
+}
+
+/**
+ * Local draft of a stored number (e.g. a slider backed by the store). While the user interacts, the draft wins:
+ * `commit(v)` saves after `delay` ms (debounced, flushed on unmount), store updates that echo our own saves are
+ * ignored, and only a store change from elsewhere replaces the draft. Prevents rapid key presses from being
+ * clobbered by the echo of an older save (QA P2-2).
+ */
+export function useStoredDraft(external: number, save: (v: number) => void, delay = 250) {
+  const [draft, setDraft] = useState(external);
+  const sent = useRef<number[]>([]);
+  const pending = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+  const flush = () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const v = pending.current;
+    if (v == null) return;
+    pending.current = null;
+    sent.current.push(v);
+    saveRef.current(v);
+  };
+  useLayoutEffect(() => {
+    const i = sent.current.findIndex((v) => same(v, external));
+    if (i >= 0) { sent.current.splice(0, i + 1); return; } // echo of our own save
+    if (pending.current != null) return;                   // mid-interaction: the user's value wins
+    sent.current = [];
+    setDraft(external);
+  }, [external]);
+  useEffect(() => flush, []);
+  const commit = (v: number) => {
+    setDraft(v);
+    pending.current = v;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, delay);
+  };
+  return [draft, setDraft, commit] as const;
 }
 
 /** Table-cell input: local text while typing, `onCommit(text)` on the native change event (blur / Enter). */

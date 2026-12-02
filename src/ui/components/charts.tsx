@@ -31,7 +31,9 @@ function baseAxes(t: Theme, yFmt: (v: number) => string, xFmt?: (v: number) => s
       values: (_u, splits) => splits.map((v) => (xFmt ? xFmt(v) : String(Math.round(v)))),
     },
     {
-      stroke: t.text2, font, grid: { stroke: t.grid, width: 1 }, ticks: { show: false }, size: 52, gap: 4,
+      stroke: t.text2, font, grid: { stroke: t.grid, width: 1 }, ticks: { show: false }, gap: 4,
+      // Fit the longest tick label (≈7px per char at 12px) so "$1.5M" / "$20T" are never clipped at 375px.
+      size: (_u, values) => Math.max(40, Math.ceil(Math.max(0, ...(values ?? []).map((v) => String(v).length)) * 7.2) + 10),
       values: (_u, splits) => splits.map(yFmt),
     },
   ];
@@ -105,6 +107,19 @@ function vline(x: number, color: string, label: string) {
   };
 }
 
+/** Small "▲ clipped" note at the top-right of the plot when the y-range is capped below the band's top. */
+function clipNote(color: string) {
+  return (u: uPlot) => {
+    const ctx = u.ctx;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.font = `${10 * devicePixelRatio}px system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('▲ clipped', u.bbox.left + u.bbox.width - 2 * devicePixelRatio, u.bbox.top + 24 * devicePixelRatio);
+    ctx.restore();
+  };
+}
+
 // ------------------------------------------------------------------ fan chart
 
 export function FanChart(props: {
@@ -117,11 +132,13 @@ export function FanChart(props: {
     Array.from(years), Array.from(fan.p10), Array.from(fan.p25), Array.from(fan.p50), Array.from(fan.p75), Array.from(fan.p90),
   ], [years, fan]);
   const h = props.height ?? 200;
-  const yMax = useMemo(() => {
+  const { yMax, clipped } = useMemo(() => {
     let m90 = 1, m75 = 1;
     for (let i = 0; i < fan.p90.length; i++) { m90 = Math.max(m90, fan.p90[i]); m75 = Math.max(m75, fan.p75[i]); }
-    return Math.min(m90 * 1.05, m75 * 1.6);
+    const yMax = Math.min(m90 * 1.05, m75 * 1.6);
+    return { yMax, clipped: yMax < m90 };
   }, [fan]);
+  const retireYear = years[retirementIdx] ?? years[0];
   const build = useMemo(() => (width: number, t: Theme): uPlot.Options => ({
     width, height: h,
     legend: { show: false },
@@ -141,8 +158,9 @@ export function FanChart(props: {
       { series: [5, 1], fill: alpha(t.s[0], 0.16) },
       { series: [4, 2], fill: alpha(t.s[0], 0.30) },
     ],
-    hooks: { draw: [vline(years[retirementIdx] ?? years[0], t.text2, 'Retire')] },
-  }), [h, years, retirementIdx, yMax]);
+    // Marker = RunResult.retirementYearIdx, the same year as the "Balance at retirement" KPI.
+    hooks: { draw: [vline(retireYear, t.text2, `Retire ${retireYear}`), ...(clipped ? [clipNote(t.text2)] : [])] },
+  }), [h, years, retireYear, yMax, clipped]);
   const i = idx ?? retirementIdx;
   const n = years.length;
   return (
@@ -152,7 +170,9 @@ export function FanChart(props: {
         <span><span class="ln" style={`background:${cssVarSafe('--s1')}`} />Median</span>
         <span><span class="sw" style={`background:${alpha(cssVarSafe('--s1'), 0.45)}`} />25th–75th pct</span>
         <span><span class="sw" style={`background:${alpha(cssVarSafe('--s1'), 0.2)}`} />10th–90th pct</span>
+        {clipped && <span>▲ top of band clipped</span>}
       </div>
+      {clipped && <span class="sr-only">The top of the 90th-percentile band is above the chart's range; exact values are in the readout.</span>}
       {i >= 0 && i < n && (
         <div class="chart-readout" aria-live="polite">
           <b>{years[i]}</b> · ages {age(Math.floor(props.ageMe[i]))}/{age(Math.floor(props.ageWife[i]))} · median <b>{moneyCompact(fan.p50[i])}</b>

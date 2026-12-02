@@ -63,6 +63,6 @@ describe('What-If slider → scenario mapping', () => {
 
   it('describes overrides', () => {
     const d = describeOverrides({ people: { me: { retirementAge: 63 } }, spendingGoalMonthlyToday: 6000 }, { me: 'Alex', wife: 'Sam' }, () => 'Acct');
-    expect(d).toBe('Alex retires 63 · spend $6000/mo');
+    expect(d).toBe('Alex retires 63 · spend $6,000/mo');
   });
 });

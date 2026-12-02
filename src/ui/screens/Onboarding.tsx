@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Household, PersonId } from '../../model/schema';
 import { Sheet } from '../components/ui';
+import { ImportBackupButton } from '../components/ImportBackup';
 import { completeOnboarding, loadDemo, store } from '../state';
 import { DISCLAIMER } from './Settings';
 
@@ -22,7 +23,7 @@ export function Onboarding() {
     return p.birthYear > 1900 && p.birthYear < 2015 && p.birthMonth >= 1 && p.birthMonth <= 12 && p.retirementAge >= 40 && p.retirementAge <= 85 && p.salary >= 0;
   });
   return (
-    <Sheet title={step === 0 ? 'Welcome' : 'Your household'} onClose={() => { /* must choose */ }} label="setup" footer={
+    <Sheet title={step === 0 ? 'Welcome' : 'Your household'} onClose={() => { /* must choose */ }} dismissible={false} label="setup" footer={
       step === 0 ? (
         <>
           <button class="btn" onClick={() => loadDemo()}>Load demo data</button>
@@ -39,6 +40,10 @@ export function Onboarding() {
         <div class="stack">
           <p><b>A private retirement planner for your household.</b> Everything you enter stays on this device — there is no account, no server and no tracking.</p>
           <div class="banner info" role="note"><span class="b-icon" aria-hidden="true">i</span><div class="b-body small">{DISCLAIMER}</div></div>
+          <div class="row wrap" style="align-items:center;gap:8px">
+            <span class="small muted" style="flex:1 1 180px">Moving to a new device? Restore the <code>.retirement-backup.json</code> file you exported earlier.</span>
+            <ImportBackupButton label="Restore from backup…" />
+          </div>
           <p class="small muted">Want to look around first? "Load demo data" fills in an obviously fake household, clearly marked DEMO, which you can clear later.</p>
         </div>
       ) : (

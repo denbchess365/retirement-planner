@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { IncomeStream, OtherIncomeStream, Owner, PensionStream, PersonId, SocialSecurityStream } from '../../model/schema';
 import { fullRetirementAge, spousalMonthly, ssMonthly } from '../../engine/socialSecurity';
 import { pensionAnnualAtStart } from '../../engine/pension';
 import { newId } from '../../storage/repo';
-import { AssumptionChip, NumField, SelectField, Sheet, Slider, TextField, Toggle, confirmDialog } from '../components/ui';
+import { AssumptionChip, NumField, SelectField, Sheet, Slider, TextField, Toggle, confirmDialog, useStoredDraft } from '../components/ui';
 import { IncomeChart } from '../components/charts';
 import { age, money } from '../format';
 import { PEOPLE } from '../logic';
@@ -85,11 +85,10 @@ function SocialSecurityCard({ ss, pid }: { ss: SocialSecurityStream; pid: Person
   const other = s.household.people[pid === 'me' ? 'wife' : 'me'];
   const otherSs = s.incomeStreams.find((x): x is SocialSecurityStream => x.kind === 'socialSecurity' && x.owner !== pid);
   const fra = fullRetirementAge(p.birthYear);
-  const [claim, setClaim] = useState(ss.claimAge);
-  useEffect(() => setClaim(ss.claimAge), [ss.claimAge]);
+  const save = (patch: Partial<SocialSecurityStream>) => saveIncomeStream({ ...ss, ...patch });
+  const [claim, setClaim, commitClaim] = useStoredDraft(ss.claimAge, (v) => save({ claimAge: v }));
   const pia = ss.monthlyAtFraToday;
   const benefit = ssMonthly(pia, claim, fra);
-  const save = (patch: Partial<SocialSecurityStream>) => saveIncomeStream({ ...ss, ...patch });
   const check = (atAge: number, statement: number) => {
     if (!pia || !statement) return null;
     const model = ssMonthly(pia, atAge, fra);
@@ -111,7 +110,7 @@ function SocialSecurityCard({ ss, pid }: { ss: SocialSecurityStream; pid: Person
       </div>
       {(warn62 || warn70) && <p class="small warn-text">{warn62} {warn70}</p>}
       <Slider label="Claim at age" chip="ssFactors" min={62} max={70} step={1 / 12} value={claim} format={age}
-        onInput={setClaim} onCommit={(v) => { setClaim(v); save({ claimAge: Math.round(v * 12) / 12 }); }} />
+        onInput={setClaim} onCommit={(v) => commitClaim(Math.round(v * 12) / 12)} />
       <div class="kpi" style="margin-top:4px">
         <div class="k-label">Monthly benefit at {age(claim)} (today's $)</div>
         <div class="k-value">{pia > 0 ? money(benefit) : '—'}</div>

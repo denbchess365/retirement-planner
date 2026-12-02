@@ -1,5 +1,6 @@
 // What-If slider state <-> ScenarioOverrides (pure; tested in tests/ui/whatif.test.ts).
 import type { Account, PersonId, ScenarioOverrides, StoreSnapshot } from '../model/schema';
+import { money } from './format';
 
 export interface WifeTarget {
   accountId: string;
@@ -159,10 +160,10 @@ export function describeOverrides(o: ScenarioOverrides, names: { me: string; wif
   }
   for (const [id, c] of Object.entries(o.accountContrib ?? {})) {
     if (c.employeePct != null) parts.push(`${accountName(id)} ${+c.employeePct.toFixed(1)}%`);
-    else if (c.fixedAmount != null) parts.push(`${accountName(id)} $${Math.round(c.fixedAmount)}`);
+    else if (c.fixedAmount != null) parts.push(`${accountName(id)} ${money(c.fixedAmount)}`);
   }
-  if (o.extraMonthlySavings) parts.push(`+$${Math.round(o.extraMonthlySavings.monthly)}/mo to ${accountName(o.extraMonthlySavings.accountId)}`);
-  if (o.spendingGoalMonthlyToday != null) parts.push(`spend $${Math.round(o.spendingGoalMonthlyToday)}/mo`);
+  if (o.extraMonthlySavings) parts.push(`+${money(o.extraMonthlySavings.monthly)}/mo to ${accountName(o.extraMonthlySavings.accountId)}`);
+  if (o.spendingGoalMonthlyToday != null) parts.push(`spend ${money(o.spendingGoalMonthlyToday)}/mo`);
   if (o.allocationOverride) parts.push(`${o.allocationOverride.equityPct}% stocks`);
   return parts.length ? parts.join(' · ') : 'Same as baseline';
 }

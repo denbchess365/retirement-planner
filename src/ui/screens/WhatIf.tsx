@@ -12,7 +12,7 @@ import { displayMode, planInput, removeScenario, saveScenario, showToast, store,
 import {
   baselineLevers, describeOverrides, findTargets, leversToOverrides, overridesToLevers, type WhatIfLevers, type WhatIfTargets,
 } from '../whatif';
-import { DemoBanner, ModeToggle } from './Dashboard';
+import { DemoBanner, ModeToggle, StatusLabel, successStatus } from './Dashboard';
 
 // ------------------------------------------------------------------ module state (survives tab switches)
 
@@ -173,9 +173,10 @@ function ResultsCard({ changed }: { changed: boolean }) {
       <div class="kpis" style="margin:10px 0 0">
         <div class="kpi">
           <div class="k-label">Success</div>
-          <div class={`k-value ${cur ? (cur.successPct >= target ? 'good-text' : cur.successPct >= target - 15 ? 'warn-text' : 'bad-text') : ''}`} data-testid="wi-success">
+          <div class={`k-value ${cur ? `${successStatus(cur, target).cls}-text` : ''}`} data-testid="wi-success">
             {cur ? <span class={approx ? 'approx' : ''}>{pct(cur.successPct)}</span> : '…'}
           </div>
+          {cur && <div data-testid="wi-status"><StatusLabel {...successStatus(cur, target)} /></div>}
           <div class="k-sub">{cur && baseline && changed ? `${deltaPts(cur.successPct - baseline.successPct)} vs baseline` : 'baseline'}</div>
         </div>
         <div class="kpi">

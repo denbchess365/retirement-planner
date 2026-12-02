@@ -268,6 +268,8 @@ export async function snoozeBackup(): Promise<void> {
 export async function doImport(file: ExportFile): Promise<boolean> {
   const r = await guarded('import', async () => {
     await importBackup(file);
+    // A restored backup is a set-up household (also on a fresh device, from the Welcome step).
+    await repo.updateMeta((m) => (m.onboardingDone ? m : { ...m, onboardingDone: true }));
     await reloadAll();
     return true;
   });

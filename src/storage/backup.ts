@@ -226,7 +226,18 @@ export function needsBackupReminder(
 /** Does the store hold anything worth backing up (non-template accounts, streams, scenarios or snapshots)? */
 export function storeHasData(s: Pick<StoreSnapshot, 'accounts' | 'incomeStreams' | 'scenarios' | 'snapshots'>): boolean {
   return s.accounts.some((a) => !a.isTemplate) || s.scenarios.length > 0 || s.snapshots.length > 0
-    || s.incomeStreams.some((x) => x.kind !== 'socialSecurity' || x.monthlyAtFraToday > 0);
+    || s.incomeStreams.some(streamHasAmount);
+}
+
+/** Template streams start at $0 — only a stream with a non-zero amount counts as user data. */
+function streamHasAmount(x: StoreSnapshot['incomeStreams'][number]): boolean {
+  switch (x.kind) {
+    case 'socialSecurity': return x.monthlyAt62Today > 0 || x.monthlyAtFraToday > 0 || x.monthlyAt70Today > 0;
+    case 'pension': return x.method.kind === 'estimate'
+      ? x.method.monthlyAtStart > 0
+      : x.method.finalAvgComp > 0 && x.method.years > 0 && x.method.multiplierPct > 0;
+    default: return x.monthlyToday > 0;
+  }
 }
 
 /** Dismissing the banner snoozes it for `days` days (default 7). */

@@ -17,7 +17,8 @@ export function moneyCompact(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '—';
   const a = Math.abs(n);
   const sign = n < 0 ? '-' : '';
-  if (a >= 1e9) return `${sign}$${trim(a / 1e9, a >= 1e10 ? 0 : 1)}B`;
+  if (a >= 1e12) return `${sign}$${trim(a / 1e12, a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2)}T`;
+  if (a >= 1e9) return `${sign}$${trim(a / 1e9, a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2)}B`;
   if (a >= 1e6) return `${sign}$${trim(a / 1e6, a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)}M`;
   if (a >= 1e4) return `${sign}$${trim(a / 1e3, 0)}K`;
   return money(n);
