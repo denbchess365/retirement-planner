@@ -35,7 +35,7 @@ export const ASSUMPTIONS: Record<string, AssumptionInfo> = {
   'method.historical': {
     label: 'Historical backtest',
     explanation:
-      'Your plan is run once for every historical start year: year 1 uses that year\'s actual returns and inflation, year 2 the next year, and so on. Windows that run past the last year of data wrap around to 1928 — the app tells you how many needed no wrap. Best / median / worst start years are listed.',
+      'Your plan is run once for every historical start year: year 1 uses that year\'s actual returns and inflation, year 2 the next year, and so on. Windows that run past the last year of data wrap around to 1928 — the app tells you how many needed no wrap. Best / median / worst start years are listed. Expect a higher success rate than Monte Carlo: history has only about 100 overlapping windows, while Monte Carlo reshuffles the same years into thousands of new sequences, including bad-years-in-a-row runs worse than any that actually happened. Both are useful; Monte Carlo is the more cautious figure.',
     source: 'Same dataset as Monte Carlo.',
     defaultNote: 'One run per start year in the data.',
   },
