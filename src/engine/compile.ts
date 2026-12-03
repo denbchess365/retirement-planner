@@ -9,7 +9,7 @@ import { glideWeights } from './glidepath';
 import { decimalDate, serviceYearsAt, vestedPct } from './vesting';
 import { rmdDivisor, rmdStartAge } from './rmd';
 import { claimFactor, fullRetirementAge, spousalMonthly } from './socialSecurity';
-import { pensionAnnualAtStart } from './pension';
+import { pensionAnnualInYear } from './pension';
 import { healthcareIndex, medicareAnnualToday, preMedicareAnnualToday } from './healthcare';
 import { lastTableYear, type LimitGroup } from './contributions';
 import { MAX_TAX_RATE_PCT, sanitizePlanInput } from './sanitize';
@@ -165,6 +165,11 @@ function limitGroup(a: AccountPlan): LimitGroup {
   }
 }
 
+/** A plan account held as member contributions to a defined-benefit pension (not a balance we project). */
+export function isPensionMode(a: { stateChoice?: string }): boolean {
+  return a.stateChoice === 'pension';
+}
+
 const EMPLOYER_PLAN: Record<Account['type'], boolean> = {
   '401k': true, '403b_457': true, state_dc: true, esop: true,
   trad_ira: false, roth_ira: false, taxable: false, hsa: false, cash: false, other: false,
@@ -278,17 +283,22 @@ export function compile(rawInput: PlanInput): Compiled {
         + spousal * overlap(stepStart[t], stepEnd[t], spousalStart, Infinity);
     }
   }
+  // Pensions linked to a plan account whose member chose a refund of contributions are forfeited.
+  const forfeitedPensions = new Set<string>();
+  for (const a of input.accounts) {
+    if (a.linkedPensionId && a.stateChoice === 'refundOfContributions') forfeitedPensions.add(a.linkedPensionId);
+  }
   for (const s of input.incomeStreams) {
     if (s.kind === 'pension') {
+      if (forfeitedPensions.has(s.id)) continue;
       const p = ownerIdx(s.owner);
       const start = birthDec[p] + s.startAge;
-      const annual = pensionAnnualAtStart(s);
       let startStep = -1;
       for (let t = 0; t < nSteps; t++) {
         const f = overlap(stepStart[t], stepEnd[t], start, Infinity);
         if (f <= 0) continue;
         if (startStep < 0) startStep = t;
-        const v = annual * Math.pow(1 + s.colaPct / 100, t - startStep) * f;
+        const v = pensionAnnualInYear(s, t - startStep) * f;
         pension[t] += v;
         pensionTax[t] += v * (s.taxablePct / 100) * tOrd;
       }
@@ -343,6 +353,17 @@ export function compile(rawInput: PlanInput): Compiled {
   };
 
   parents.forEach((a, pi) => {
+    if (isPensionMode(a)) {
+      // Member contributions to a defined-benefit plan: they fund the linked pension, so the balance is
+      // neither projected nor counted (no double counting). Contributions are payroll deductions into the plan.
+      const pen = a.linkedPensionId ? input.incomeStreams.find((x) => x.kind === 'pension' && x.id === a.linkedPensionId) : undefined;
+      if (a.balance > 0 || a.contributions) {
+        warnings.push(pen && pen.kind === 'pension'
+          ? `"${a.name}": $${Math.round(a.balance).toLocaleString('en-US')} of member contributions funds the pension "${pen.name}" and is not counted as a separate balance.`
+          : `"${a.name}" is set to the pension option but no pension stream is linked: its $${Math.round(a.balance).toLocaleString('en-US')} is not counted and no pension is paid. Link a pension or choose another option.`);
+      }
+      return;
+    }
     const owner = ownerIdx(a.owner);
     const treatment = TREATMENT_CODE[a.taxTreatment] ?? T_TAXABLE;
     const isEsop = a.type === 'esop' && !!a.esop;

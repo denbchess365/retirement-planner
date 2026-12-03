@@ -102,8 +102,15 @@ export interface Account {
   contributions?: ContributionPlan;
   holdings: Holding[];
   esop?: EsopSettings;
-  // State retirement template:
-  stateChoice?: 'dc' | 'refundOfContributions';
+  // State retirement plan (state_dc):
+  //  'dc'                    — defined-contribution account, invested and projected like any other.
+  //  'pension'               — the balance is the member's contributions to a DEFINED-BENEFIT plan
+  //                            (e.g. a public-school pension). It is NOT projected or counted in net worth;
+  //                            the linked pension stream is paid instead (no double counting).
+  //  'refundOfContributions' — take a refund of contributions at refundAtAge; the linked pension is forfeited.
+  stateChoice?: 'dc' | 'refundOfContributions' | 'pension';
+  /** PensionStream.id paid by this plan: paid only when stateChoice === 'pension'; never paid on refund. */
+  linkedPensionId?: string;
   refundAmount?: Money;
   refundAtAge?: number;
   refundDestination?: 'trad_ira' | 'taxable';
@@ -125,8 +132,16 @@ export interface PensionStream {
     | { kind: 'estimate'; monthlyAtStart: Money }  // nominal $ at start age, from plan estimate
     | { kind: 'formula'; finalAvgComp: Money; years: number; multiplierPct: number };
   colaPct: number;
+  /** 'compound' (default): each increase applies to the current benefit.
+   *  'simple': each increase is colaPct of the ORIGINAL benefit (non-compounding, e.g. MPSERS MIP 3%). */
+  colaType?: 'compound' | 'simple';
+  /** Delay before increases start. In payment year k (k = 0 is the first, possibly partial, calendar year)
+   *  the benefit has had max(0, k − colaStartsAfterYears) increases. Default 0 = first increase in the 2nd
+   *  payment year; 1 = first increase only after a full year of retirement (3rd payment calendar year). */
+  colaStartsAfterYears?: number;
   survivorOptionReductionPct: number;
   taxablePct: number;           // default 100
+  planNote?: string;            // free text: plan rules / assumptions to verify
 }
 export interface SocialSecurityStream {
   kind: 'socialSecurity';

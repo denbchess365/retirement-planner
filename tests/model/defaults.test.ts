@@ -37,17 +37,20 @@ describe('defaults', () => {
     expect(h.people.me).toMatchObject({ displayName: 'Me', birthYear: 1970, retirementAge: 65, salary: 0 });
     expect(h.people.wife).toMatchObject({ displayName: 'Wife', birthYear: 1970, salary: 0 });
     const s = defaultIncomeStreams();
-    expect(s.map((x) => x.kind === 'socialSecurity' ? x.id : x.kind === 'pension' ? x.name : '')).toEqual(['ss-me', 'ss-wife', 'Wife — State pension']);
+    expect(s.map((x) => x.kind === 'socialSecurity' ? x.id : x.kind === 'pension' ? x.name : '')).toEqual(['ss-me', 'ss-wife', 'Wife — MPSERS pension (MIP)']);
   });
   it('exactly five empty templates; ESOP has the 7-year graded schedule', () => {
     const t = templateAccounts('2026-12-02T10:00:00Z');
-    expect(t.map((a) => a.name)).toEqual(['State retirement account', 'Schwab — Me', 'Schwab — Wife', 'ESOP', '401(k)']);
+    expect(t.map((a) => a.name)).toEqual(['Wife — MPSERS (MIP)', 'Schwab — Me', 'Schwab — Wife', 'ESOP', '401(k)']);
     for (const a of t) { expect(a.balance).toBe(0); expect(a.isTemplate).toBe(true); expect(a.archived).toBe(false); }
     const e = t.find((a) => a.type === 'esop')!.esop!;
     expect(e.vesting.serviceStart).toBe('2026-12-02');
     expect(e.vesting.steps).toEqual([{ years: 3, vestedPct: 20 }, { years: 4, vestedPct: 40 }, { years: 5, vestedPct: 60 }, { years: 6, vestedPct: 80 }, { years: 7, vestedPct: 100 }]);
     expect(e).toMatchObject({ companyGrowthPct: 6, riskModel: 'smallCapShifted', diversify: 'statutory55', distribution: 'rollToIraAtRetirement' });
-    expect(t.find((a) => a.type === 'state_dc')!.stateChoice).toBe('dc');
+    const st = t.find((a) => a.type === 'state_dc')!;
+    expect(st).toMatchObject({ owner: 'wife', stateChoice: 'pension', linkedPensionId: 'pension-wife', taxTreatment: 'pretax' });
+    const pen = defaultIncomeStreams().find((x) => x.id === 'pension-wife');
+    expect(pen).toMatchObject({ kind: 'pension', startAge: 60, colaPct: 3, colaType: 'simple', colaStartsAfterYears: 1, method: { kind: 'formula', multiplierPct: 1.5 } });
   });
   it('empty store runs without NaN', () => {
     const r = runDeterministic(buildPlanInput(emptyStore('2026-12-02')));

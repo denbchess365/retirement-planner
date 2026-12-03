@@ -4,7 +4,7 @@ import { needsBackupReminder, storeHasData } from '../../storage/backup';
 import { AssumptionChip, Banner, BigMoney, Seg } from '../components/ui';
 import { FanChart } from '../components/charts';
 import { age, date, moneyCompact, pct } from '../format';
-import { activeAccounts, esopStatus, netWorth, staleAccounts } from '../logic';
+import { activeAccounts, esopStatus, netWorth, pensionContributionsTotal, staleAccounts } from '../logic';
 import { navigate } from '../router';
 import { mainError, mainKey, mainProgress, mainResult, mainRunning, mainSustainable, runKey } from '../runs';
 import { clearDemo, displayMode, exportNow, patchAssumptions, planInput, snoozeBackup, store, today } from '../state';
@@ -68,6 +68,7 @@ export function Dashboard() {
   const A = s.assumptions;
   const names = { me: s.household.people.me.displayName, wife: s.household.people.wife.displayName };
   const nw = netWorth(s);
+  const penContrib = pensionContributionsTotal(s);
   const esops = activeAccounts(s).map((a) => ({ a, st: esopStatus(a, t) })).filter((x) => x.st && x.a.balance > 0);
   const unvested = esops.reduce((sum, x) => sum + x.st!.unvested, 0);
   const stale = staleAccounts(s, t);
@@ -123,6 +124,9 @@ export function Dashboard() {
         <div class="kpi wide">
           <div class="k-label">Net worth today</div>
           <div class="k-value xl"><BigMoney value={nw} /></div>
+          {penContrib > 0.5 && (
+            <div class="k-sub">{moneyCompact(penContrib)} in pension contributions, not counted (they fund the pension) <AssumptionChip id="stateRefund" /></div>
+          )}
           {unvested > 0.5 && (
             <div class="k-sub">
               Includes {moneyCompact(unvested)} unvested ESOP ({esops.map((x) => `${x.a.name}: ${x.st!.vestedPct.toFixed(0)}% vested`).join(', ')}) <AssumptionChip id="esop.vesting" />

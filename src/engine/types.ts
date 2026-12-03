@@ -83,6 +83,9 @@ export interface AccountSummary {
   /** ESOP only: unvested balance forfeited at the owner's separation (pre-forfeiture = vested + forfeited). */
   forfeitedAtRetirement?: number;
   unvestedNow?: number;                // ESOP only
+  /** Pension-option plan account only: member contributions held in a defined-benefit plan (statement
+   *  value). NOT projected and not included in any balance — it funds the linked pension. */
+  pensionContributions?: number;
 }
 
 export interface HistoricalWindow {

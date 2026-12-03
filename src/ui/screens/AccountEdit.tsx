@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type {
-  Account, AccountType, AssetClass, ContributionPlan, EmployeeContribution, EsopSettings, Holding, MatchTier, Owner, TaxTreatment,
+  Account, AccountType, AssetClass, ContributionPlan, EmployeeContribution, EsopSettings, Holding, MatchTier, Owner, PensionStream, TaxTreatment,
 } from '../../model/schema';
 import { ASSET_CLASSES } from '../../model/schema';
 import { sevenYearGraded } from '../../model/defaults';
@@ -446,12 +446,33 @@ function EsopSection({ draft, upd }: { draft: Account; upd: Upd }) {
 // ------------------------------------------------------------------ state plan
 
 function StateSection({ draft, upd }: { draft: Account; upd: Upd }) {
+  const s = store.value!;
   const choice = draft.stateChoice ?? 'dc';
+  const owner = draft.owner === 'joint' ? null : draft.owner;
+  const pensions = s.incomeStreams.filter((x): x is PensionStream => x.kind === 'pension' && (owner === null || x.owner === owner));
+  const linked = pensions.find((x) => x.id === draft.linkedPensionId);
   return (
     <section class="card" aria-label="State retirement plan">
-      <div class="card-head"><h2>State retirement plan</h2><AssumptionChip id="stateRefund" /></div>
-      <SelectField label="Plan choice" value={choice} options={[{ value: 'dc', label: 'Defined contribution (stay invested)' }, { value: 'refundOfContributions', label: 'Refund of contributions' }]}
+      <div class="card-head"><h2>State retirement plan</h2><AssumptionChip id="stateRefund" /><AssumptionChip id="mpsersMip" /></div>
+      <SelectField label="Plan choice" value={choice} options={[
+        { value: 'pension', label: 'Pension — contributions stay in the plan (no separate balance)' },
+        { value: 'refundOfContributions', label: 'Refund of contributions (gives up the pension)' },
+        { value: 'dc', label: 'Defined contribution (stay invested)' },
+      ]}
         onChange={(v) => upd((a) => { a.stateChoice = v; })} />
+      {choice !== 'dc' && (
+        <div class="stack" style="margin-top:10px">
+          <SelectField label="Linked pension" value={draft.linkedPensionId ?? ''}
+            options={[{ value: '', label: pensions.length ? 'None' : 'No pension for this owner — add one under Income' }, ...pensions.map((x) => ({ value: x.id, label: x.name || 'Pension' }))]}
+            onChange={(v) => upd((a) => { if (v) a.linkedPensionId = v; else a.linkedPensionId = undefined; })} />
+          <p class="small muted">
+            {choice === 'pension'
+              ? <>The {money(draft.balance)} balance is the member contributions that fund {linked ? <>“{linked.name}”</> : 'the pension'}. It is <b>not counted</b> in net worth or projected — the pension is paid instead, so nothing is counted twice.</>
+              : <>A refund pays back the contributions and <b>gives up the pension</b>: {linked ? <>“{linked.name}”</> : 'the linked pension'} is not paid in the projection.</>}
+            {choice === 'pension' && !linked && <> Link the pension stream so the plan knows which pension these contributions buy.</>}
+          </p>
+        </div>
+      )}
       {choice === 'refundOfContributions' && (
         <div class="stack" style="margin-top:10px">
           <NumField label="Refund amount" prefix="$" value={draft.refundAmount ?? 0} min={0} hint="0 = use the balance" onCommit={(n) => upd((a) => { a.refundAmount = n; })} />

@@ -102,6 +102,9 @@ export function sanitizePlanInput(raw: PlanInput): Sanitized {
         s.method.multiplierPct = money(s.method.multiplierPct, `multiplier of "${s.name}"`);
       }
       s.colaPct = num(s.colaPct, 0, -10, 20, `COLA of "${s.name}"`);
+      if (s.colaType !== 'simple' && s.colaType !== 'compound') s.colaType = undefined;
+      s.colaStartsAfterYears = s.colaStartsAfterYears === undefined || s.colaStartsAfterYears === null
+        ? undefined : num(s.colaStartsAfterYears, 0, 0, 50, `COLA delay of "${s.name}"`);
       s.survivorOptionReductionPct = num(s.survivorOptionReductionPct, 0, 0, 100, `survivor reduction of "${s.name}"`);
       s.taxablePct = num(s.taxablePct, 100, 0, 100, `taxable % of "${s.name}"`);
     } else {
