@@ -4,7 +4,7 @@ import {
   AbortedError, type AccountSummary, type HistoricalWindow, type IncomeBreakdown, type MarketData, type MonteCarloOptions,
   type PlanInput, type RunResult,
 } from './types';
-import { compile, type Compiled } from './compile';
+import { compile, isPensionMode, type Compiled } from './compile';
 import { createSimulator, F_CAPPED, F_EARLY, makePathOut, makeRecorder, type PathOut, type Recorder, type SimOptions, type Simulator } from './simulate';
 import { buildMarketTable, drawYearIndices, fillDeterministic, fillFromYears, historicalYearIndex, makePathBuffers, type PathBuffers } from './returns';
 import { fanBands, percentileOrNever, percentiles } from './summarize';
@@ -84,6 +84,7 @@ function summarizeAccounts(c: Compiled, col: Collected): AccountSummary[] {
   return c.parents.map((a, j) => {
     for (let k = 0; k < col.sims; k++) tmp[k] = col.parentAtRet[k * np + j];
     const s: AccountSummary = { accountId: a.id, balanceAtRetirement: median(tmp) };
+    if (isPensionMode(a)) s.pensionContributions = a.balance;
     const es = c.esops.find((e) => e.parent === j);
     if (es) {
       for (let k = 0; k < col.sims; k++) tmp[k] = col.vestedAtSep[k * np + j];

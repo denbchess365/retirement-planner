@@ -159,7 +159,13 @@ export function templateAccounts(nowISO: string): Account[] {
   const d = iso(nowISO);
   const base = { balance: 0, balanceAsOf: d, holdings: [], isTemplate: true, archived: false, createdAt: d, updatedAt: d };
   return [
-    { ...base, id: 'tpl-state', name: 'State retirement account', owner: 'me', type: 'state_dc', taxTreatment: 'pretax', stateChoice: 'dc' },
+    {
+      // Member contributions to a defined-benefit plan: by default the pension option is assumed, so the balance
+      // funds the linked pension and is not projected separately (see compile.ts isPensionMode).
+      ...base, id: 'tpl-state', name: 'Wife — MPSERS (MIP)', owner: 'wife', type: 'state_dc', taxTreatment: 'pretax',
+      stateChoice: 'pension', linkedPensionId: 'pension-wife',
+      notes: 'Michigan Public School Employees Retirement System — Member Investment Plan (Graded contribution tier; confirmed). Balance = member contributions; check the balance and other plan details in miAccount / ORS.',
+    },
     { ...base, id: 'tpl-schwab-me', name: 'Schwab — Me', owner: 'me', type: 'taxable', taxTreatment: 'taxable' },
     { ...base, id: 'tpl-schwab-wife', name: 'Schwab — Wife', owner: 'wife', type: 'taxable', taxTreatment: 'taxable' },
     {
@@ -190,8 +196,13 @@ export function defaultIncomeStreams(): IncomeStream[] {
     { kind: 'socialSecurity', id: 'ss-me', owner: 'me', monthlyAt62Today: 0, monthlyAtFraToday: 0, monthlyAt70Today: 0, claimAge: 67, spousalEnabled: true },
     { kind: 'socialSecurity', id: 'ss-wife', owner: 'wife', monthlyAt62Today: 0, monthlyAtFraToday: 0, monthlyAt70Today: 0, claimAge: 67, spousalEnabled: true },
     {
-      kind: 'pension', id: 'pension-wife', owner: 'wife', name: 'Wife — State pension', startAge: 60,
-      method: { kind: 'estimate', monthlyAtStart: 0 }, colaPct: 0, survivorOptionReductionPct: 0, taxablePct: 100,
+      // MPSERS Member Investment Plan (Graded tier) defaults. Confirmed by the user: plan tier, 1.5% × best-3-year
+      // final average compensation × years. VERIFY: 3% simple COLA timing, eligibility ages, survivor reductions
+      // (assumptions registry entry 'mpsersMip'). Final average compensation and years are left at 0 for the user.
+      kind: 'pension', id: 'pension-wife', owner: 'wife', name: 'Wife — MPSERS pension (MIP)', startAge: 60,
+      method: { kind: 'formula', finalAvgComp: 0, years: 0, multiplierPct: 1.5 },
+      colaPct: 3, colaType: 'simple', colaStartsAfterYears: 1, survivorOptionReductionPct: 0, taxablePct: 100,
+      planNote: 'MPSERS MIP, Graded tier (confirmed): pension = 1.5% × final average compensation (average of best 3 years) × years of service; a refund of contributions forfeits the pension. VERIFY with ORS / annual statement: 3% non-compounding increase each October after a full year of retirement; normal retirement commonly age 60 with 10 years or any age with 30 years; survivor options reduce the benefit.',
     },
   ];
 }

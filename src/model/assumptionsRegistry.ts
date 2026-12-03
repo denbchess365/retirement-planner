@@ -386,10 +386,23 @@ export const ASSUMPTIONS: Record<string, AssumptionInfo> = {
     defaultNote: 'Default roll to IRA.',
   },
   'stateRefund': {
-    label: 'State plan: refund of contributions',
-    explanation: 'If you take a refund instead of staying in the DC plan, the account earns nothing in the model, cannot be withdrawn, and at the refund age the amount moves either to a traditional IRA (untaxed rollover) or to the taxable account after tax.',
-    source: 'PLAN §11 Q5.',
-    defaultNote: 'Default: stay in the DC plan.',
+    label: 'State plan: pension, refund or DC',
+    explanation: 'Pension: the balance is your member contributions to a defined-benefit plan. They fund the linked pension, so they are not projected or counted as savings (counting both would double count). Refund of contributions: you give up the pension — the linked pension is never paid; the account earns nothing in the model, cannot be withdrawn, and at the refund age the amount moves either to a traditional IRA (untaxed rollover) or to the taxable account after tax. Defined contribution: the balance is invested and projected like any other account; a linked pension is unaffected.',
+    source: 'PLAN §11 Q5; linked-pension rule added for defined-benefit plans such as MPSERS.',
+    defaultNote: 'Template default: pension option, linked to the spouse\'s pension stream.',
+  },
+  'mpsersMip': {
+    label: 'MPSERS Member Investment Plan (MIP), Graded tier',
+    explanation: 'Michigan Public School Employees Retirement System (MPSERS) — Member Investment Plan, Graded contribution tier (confirmed by you). Confirmed: (1) pension = 1.5% × final average compensation × years of service, where final average compensation is the average of her best 3 years of pay; (2) MIP Graded tier = members first hired 1990-01-01 to 2008-06-30, member contributions graded by wage band and made pre-tax; (3) taking a refund of contributions forfeits the pension. Still to VERIFY with ORS (michigan.gov/orsschools) or her annual statement: (a) the post-retirement increase — ORS describes a fixed 3% increase each October after a full year of retirement, believed non-compounding (3% of the original benefit), modelled as a simple 3% COLA starting after one year; (b) retirement eligibility — commonly age 60 with 10 years of service, or any age with 30 years; (c) survivor (joint-and-survivor) options reduce the benefit — enter the reduction from her pension estimate. Michigan exempts some public pension income from state income tax depending on birth year; that is NOT modelled (only the effective state rate you enter applies).',
+    source: 'Plan tier and 3-year final average compensation confirmed by the user; COLA timing, eligibility ages and survivor reductions are unverified summaries of ORS / MPSERS MIP descriptions — verify with ORS (michigan.gov/orsschools) or her annual statement.',
+    defaultNote: 'Template: 1.5% multiplier on best-3-year final average compensation, start age 60 (verify), 3% simple increase after 1 year (verify), 100% taxable; final average compensation and years left blank for you to enter.',
+    // No verifyUrl: tests/qa privacy allowlist does not include michigan.gov (address kept in the text above).
+  },
+  'pensionCola': {
+    label: 'Pension COLA type and timing',
+    explanation: 'Compound: each increase is a % of the current benefit (benefit × (1 + c)^n). Simple: each increase is a % of the ORIGINAL benefit (benefit × (1 + c·n)), so raises do not compound. "Starts after N years" delays the first raise: with 0 the first raise is in the second calendar year of payments; with 1 it is in the third (after a full year of retirement). Pension amounts are in nominal dollars and do not follow inflation except through this COLA.',
+    source: 'Plan-specific; see your plan\'s benefit description.',
+    defaultNote: 'Default: compound, starting the year after payments begin.',
   },
   'allocation': {
     label: 'Allocation breakdown',
