@@ -2,7 +2,7 @@ import type { Account, Owner, TaxTreatment } from '../../model/schema';
 import { AssumptionChip, BigMoney } from '../components/ui';
 import { SegBar } from '../components/charts';
 import { date, daysBetween, moneyCompact } from '../format';
-import { ALLOC_ORDER, CLASS_LABELS, STALE_DAYS, TAX_LABELS, activeAccounts, allocationByClass, allocationByTax, esopStatus, netWorth, ownerName, typeLabel } from '../logic';
+import { ALLOC_ORDER, CLASS_LABELS, STALE_DAYS, TAX_LABELS, activeAccounts, allocationByClass, allocationByTax, countedAccounts, esopStatus, netWorth, pensionContributionsTotal, ownerName, typeLabel } from '../logic';
 import { navigate } from '../router';
 import { setArchived, store, today } from '../state';
 import { cssVar } from '../theme';
@@ -25,6 +25,7 @@ export function Accounts({ editId }: { editId?: string }) {
           <div class="spacer">
             <div class="muted small">Total of active accounts</div>
             <div style="font-size:1.8rem; font-weight:700"><BigMoney value={netWorth(s)} /></div>
+            {pensionContributionsTotal(s) > 0.5 && <div class="small muted">Excludes {moneyCompact(pensionContributionsTotal(s))} of pension contributions (they fund the pension)</div>}
           </div>
           <button class="btn primary" onClick={() => navigate('accounts/new')}>+ Add account</button>
         </div>
@@ -66,7 +67,7 @@ export function Accounts({ editId }: { editId?: string }) {
         </details>
       )}
 
-      <AllocationCard accounts={active} />
+      <AllocationCard accounts={countedAccounts(s)} />
       {editId && <AccountEdit id={editId} />}
     </div>
   );

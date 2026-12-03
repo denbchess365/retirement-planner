@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { IncomeStream, OtherIncomeStream, Owner, PensionStream, PersonId, SocialSecurityStream } from '../../model/schema';
 import { fullRetirementAge, spousalMonthly, ssMonthly } from '../../engine/socialSecurity';
-import { pensionAnnualAtStart } from '../../engine/pension';
+import { pensionAnnualAtStart, pensionAnnualInYear } from '../../engine/pension';
 import { newId } from '../../storage/repo';
 import { AssumptionChip, NumField, SelectField, Sheet, Slider, TextField, Toggle, confirmDialog, useStoredDraft } from '../components/ui';
 import { IncomeChart } from '../components/charts';
@@ -128,9 +128,22 @@ function PensionCard({ p }: { p: PensionStream }) {
   const s = store.value!;
   const save = (patch: Partial<PensionStream>) => saveIncomeStream({ ...p, ...patch } as PensionStream);
   const annual = pensionAnnualAtStart(p);
+  const linked = s.accounts.find((a) => !a.archived && a.linkedPensionId === p.id);
+  const forfeited = linked?.stateChoice === 'refundOfContributions';
+  const isMpsers = /MPSERS|\bMIP\b/i.test(`${p.name} ${p.planNote ?? ''}`);
   return (
     <div class="card">
       <div class="card-head"><h2>{p.name || 'Pension'}</h2><AssumptionChip id="pension" /></div>
+      {linked && (
+        <p class={forfeited ? 'small' : 'small muted'} role={forfeited ? 'status' : undefined} style={forfeited ? 'margin:0 0 8px;color:var(--warning-text)' : 'margin:0 0 8px'}>
+          {forfeited
+            ? <><b>Not paid (refund chosen).</b> “{linked.name}” is set to a refund of contributions, which gives up this pension. Change the plan choice on that account to model the pension instead.</>
+            : linked.stateChoice === 'pension'
+              ? <>Linked to “{linked.name}”; paid only if the pension option is chosen there (it is). Those contributions are not counted as savings.</>
+              : <>Linked to “{linked.name}”; paid only if the pension option is chosen. That account is set to defined contribution, so its balance is projected and this pension is paid as entered — check you are not counting the same money twice.</>}
+        </p>
+      )}
+      {p.planNote && <p class="small muted" style="margin:0 0 8px">{p.planNote} <AssumptionChip id="mpsersMip" /></p>}
       <div class="stack">
         <div class="grid2">
           <TextField label="Name" value={p.name} onCommit={(v) => save({ name: v })} />
@@ -144,20 +157,30 @@ function PensionCard({ p }: { p: PensionStream }) {
         ) : (() => {
           const m = p.method;
           return (
-            <div class="grid3">
-              <NumField label="Final avg pay" prefix="$" value={m.finalAvgComp} min={0} onCommit={(n) => save({ method: { ...m, finalAvgComp: n } })} />
-              <NumField label="Years" value={m.years} min={0} max={60} onCommit={(n) => save({ method: { ...m, years: n } })} />
-              <NumField label="Multiplier" suffix="%" value={m.multiplierPct} min={0} max={10} step="any" onCommit={(n) => save({ method: { ...m, multiplierPct: n } })} />
+            <div class="stack">
+              <NumField label={isMpsers ? 'Final average compensation (average of best 3 years)' : 'Final average compensation (average of the highest years your plan uses)'}
+                prefix="$" value={m.finalAvgComp} min={0} onCommit={(n) => save({ method: { ...m, finalAvgComp: n } })} />
+              <div class="grid2">
+                <NumField label="Years of service" value={m.years} min={0} max={60} onCommit={(n) => save({ method: { ...m, years: n } })} />
+                <NumField label="Multiplier" suffix="%" value={m.multiplierPct} min={0} max={10} step="any" onCommit={(n) => save({ method: { ...m, multiplierPct: n } })} />
+              </div>
             </div>
           );
         })()}
         <div class="grid2">
           <NumField label="Start age" value={p.startAge} min={40} max={90} onCommit={(n) => save({ startAge: n })} />
           <NumField label="COLA" suffix="%" value={p.colaPct} min={0} max={10} step="any" onCommit={(n) => save({ colaPct: n })} />
+          <SelectField label="COLA type" chip="pensionCola" value={p.colaType ?? 'compound'}
+            options={[{ value: 'compound', label: 'Compound' }, { value: 'simple', label: 'Simple — % of original' }]}
+            onChange={(v) => save({ colaType: v })} />
+          <NumField label="COLA starts after" suffix="yrs" value={p.colaStartsAfterYears ?? 0} min={0} max={10} step={1}
+            hint="0 = first raise in the 2nd year of payments" onCommit={(n) => save({ colaStartsAfterYears: n })} />
           <NumField label="Survivor option reduction" suffix="%" value={p.survivorOptionReductionPct} min={0} max={100} onCommit={(n) => save({ survivorOptionReductionPct: n })} />
           <NumField label="Taxable share" suffix="%" value={p.taxablePct} min={0} max={100} onCommit={(n) => save({ taxablePct: n })} />
         </div>
-        <p class="small">First-year pension after survivor reduction: <b>{money(annual)}/yr</b> ({money(annual / 12)}/mo, nominal at age {p.startAge}).</p>
+        <p class="small">First-year pension after survivor reduction: <b>{money(annual)}/yr</b> ({money(annual / 12)}/mo, nominal at age {p.startAge}).
+          {p.colaPct > 0 && <> Ten years in: <b>{money(pensionAnnualInYear(p, 10))}/yr</b> ({p.colaType === 'simple' ? 'simple' : 'compound'} {p.colaPct}%{(p.colaStartsAfterYears ?? 0) > 0 ? `, first raise after ${p.colaStartsAfterYears} yr` : ''}).</>}
+          {forfeited && <b> Not paid in the projection (refund chosen).</b>}</p>
         <div><button class="btn small danger" onClick={async () => {
           if (await confirmDialog({ title: `Delete ${p.name || 'pension'}?`, message: 'The pension is removed from the plan.', confirmLabel: 'Delete', danger: true })) await removeIncomeStream(p.id);
         }}>Delete pension</button></div>

@@ -93,8 +93,18 @@ export function matchInfo(plan: ContributionPlan, salary: number, compLimit = In
 
 export const activeAccounts = (s: StoreSnapshot) => s.accounts.filter((a) => !a.archived);
 
+/** Pension-option plan accounts hold member contributions that fund a defined-benefit pension:
+ *  they are not savings the household can spend, so they are excluded from net worth and allocation. */
+export const isPensionContributions = (a: Pick<Account, 'stateChoice'>) => a.stateChoice === 'pension';
+export const countedAccounts = (s: StoreSnapshot) => activeAccounts(s).filter((a) => !isPensionContributions(a));
+
 export function netWorth(s: StoreSnapshot): number {
-  return activeAccounts(s).reduce((t, a) => t + (a.balance || 0), 0);
+  return countedAccounts(s).reduce((t, a) => t + (a.balance || 0), 0);
+}
+
+/** Total member contributions held in defined-benefit plans (shown separately, not in net worth). */
+export function pensionContributionsTotal(s: StoreSnapshot): number {
+  return activeAccounts(s).filter(isPensionContributions).reduce((t, a) => t + Math.max(0, a.balance || 0), 0);
 }
 
 export const STALE_DAYS = 90;
